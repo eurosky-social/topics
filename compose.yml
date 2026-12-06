@@ -1,0 +1,20 @@
+# Local Postgres for development and tests: `docker compose up -d --wait`.
+services:
+  db:
+    image: public.ecr.aws/docker/library/postgres:17
+    environment:
+      POSTGRES_USER: topics
+      POSTGRES_PASSWORD: topics
+      POSTGRES_DB: topics
+    ports:
+      - "127.0.0.1:5436:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U topics -d topics"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db:

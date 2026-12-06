@@ -1,0 +1,28 @@
+{
+  "lexicon": 1,
+  "id": "social.eurosky.topic.getTrends",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Trending topics and hashtags in a language: many more people posted about them in the last hour than in an ordinary hour of the past week. Without lang, the request's Accept-Language decides; a language without trends of its own gets those across all languages.",
+      "parameters": {
+        "type": "params",
+        "properties": {
+          "lang": { "type": "string", "description": "Primary language subtag, e.g. \"de\"." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["lang", "trends"],
+          "properties": {
+            "lang": { "type": "string", "description": "The language answered: the one asked for, or \"all\"." },
+            "trends": { "type": "array", "items": { "type": "ref", "ref": "social.eurosky.topic.defs#trendView" } }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "eurosky-topics",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Topics for posts (like Threads' topics): indexes the topic tag and hashtags from the network, serves a feed per topic, a type-ahead and trends per language.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.2"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "listen": "node src/listener.ts",
+    "worker": "node src/worker.ts",
+    "migrate": "node src/migrate.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "ci": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "fastify": "^5.12.7",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@atproto/lexicon": "^0.7.17",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "typescript": "^7.0.2"
+  }
+}
