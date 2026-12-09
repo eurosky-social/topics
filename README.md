@@ -41,6 +41,10 @@ Settings: [.env.example](.env.example).
 
 ## Deploying
 
-The image (`ghcr.io/eurosky-social/eurosky-topics:sha-<commit>`) is built by CI from `main`
-after the tests pass. eurosky-infra pins it and runs the three processes (API, listener,
-worker) with `npm run migrate` before them.
+eurosky-infra deploys it natively, like eurosky-places: its `topics` role clones this
+repository at a pinned commit (anonymously over HTTPS), runs `npm ci --omit=dev` and runs
+the three processes as systemd services under Node 24 (API, listener, worker), with
+`node src/migrate.ts` before the API. Caddy in front serves `/health`,
+`/.well-known/did.json` and `/xrpc/*` at topics.eurosky.tech. Upgrading means bumping
+`topics_version` there to a commit on GitHub. Details: eurosky-infra's
+`ansible/roles/local/topics/README.md`.
