@@ -84,6 +84,8 @@ export function postEntries(record: unknown): PostEntries | null {
   let counted = 0;
   for (const raw of hashtags(post.facets)) {
     if (counted === MAX_HASHTAGS) break;
+    // Cashtags ($AAPL) reach us as tag facets too, but they name a stock, not a topic.
+    if (raw.startsWith("$")) continue;
     if (graphemeLength(raw) > TAG_MAX_GRAPHEMES) continue;
     const spelling = cleanTopic(raw);
     const key = topicKey(spelling);

@@ -61,7 +61,9 @@ case, with all whitespace and punctuation removed:
 
 This is what lets a hashtag land on an existing topic, and why the service counts hashtags
 too: a topic's feed holds the posts that chose it **and** the posts whose hashtag has the same
-key (hashtag posts for the last 30 days).
+key (hashtag posts for the last 30 days). Cashtags (`$AAPL`), which clients write as tag facets as
+well, name a stock rather than a topic and are ignored, both when the service counts
+hashtags and when a composer fills the topic from the first hashtag.
 
 `src/topic.ts` (`topicKey`) is the reference. Apps don't need to compute keys: they ask the
 service (`social.eurosky.topic.getTopic` and `searchTopics` take any spelling).

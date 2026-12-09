@@ -52,3 +52,12 @@ test("self-labelled adult content is marked", () => {
 test("an unparseable createdAt is no date", () => {
   assert.equal(postEntries(postRecord({ hashtags: ["art"], createdAt: "yesterday" }))?.createdAt, null);
 });
+
+test("cashtags are ticker symbols, not topics: skipped, and not counted among the hashtags", () => {
+  assert.equal(postEntries(postRecord({ hashtags: ["$AAPL", "$TSLA"] })), null);
+  const tags = ["$AAPL", ...Array.from({ length: MAX_HASHTAGS }, (_, i) => `tag${i}`)];
+  assert.deepEqual(
+    postEntries(postRecord({ hashtags: tags }))?.entries.map((e) => e.key),
+    tags.slice(1),
+  );
+});
