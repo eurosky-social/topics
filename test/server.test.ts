@@ -114,6 +114,32 @@ test("getTopic: any spelling; unknown topics are an error", async () => {
   assert.deepEqual([missing.status, missing.body.error], [400, "TopicNotFound"]);
 });
 
+test("getTopic: the topic of a published feed; any other feed is unknown", async () => {
+  const res = await get(`/xrpc/social.eurosky.topic.getTopic?feed=${encodeURIComponent(FEED)}`);
+  assert.equal(res.status, 200);
+  lex.assertValidXrpcOutput("social.eurosky.topic.getTopic", res.body);
+  assert.deepEqual([res.body.topic.topic, res.body.topic.displayName, res.body.topic.feed], ["formula1", "Formula 1", FEED]);
+
+  for (const feed of [
+    // Monza has a key, and so a record key, but no published feed.
+    `at://${PUBLISHER}/app.bsky.feed.generator/${feedRkey("monza")}`,
+    `at://did:plc:someoneelse/app.bsky.feed.generator/${feedRkey("formula1")}`,
+    `at://${PUBLISHER}/app.bsky.feed.generator/t-0000000000000000`,
+    `at://${PUBLISHER}/app.bsky.graph.list/${feedRkey("formula1")}`,
+    "not a uri",
+  ]) {
+    const unknown = await get(`/xrpc/social.eurosky.topic.getTopic?feed=${encodeURIComponent(feed)}`);
+    assert.deepEqual([unknown.status, unknown.body.error], [400, "TopicNotFound"], feed);
+  }
+  for (const url of [
+    "/xrpc/social.eurosky.topic.getTopic",
+    `/xrpc/social.eurosky.topic.getTopic?topic=Formula%201&feed=${encodeURIComponent(FEED)}`,
+  ]) {
+    const bad = await get(url);
+    assert.deepEqual([bad.status, bad.body.error], [400, "InvalidRequest"], url);
+  }
+});
+
 test("getTopicPosts: a topic's posts before or after its feed exists", async () => {
   const res = await get(`/xrpc/social.eurosky.topic.getTopicPosts?topic=${encodeURIComponent("Monza")}&limit=5`);
   lex.assertValidXrpcOutput("social.eurosky.topic.getTopicPosts", res.body);
