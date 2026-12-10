@@ -4,6 +4,7 @@ import { registerRateLimits, type RateLimits } from "./limits.ts";
 import { POST_COLLECTION, readCursor } from "./listener.ts";
 import {
   CursorError,
+  dailyCounts,
   feedUri,
   getTopic,
   keyOfFeed,
@@ -70,6 +71,10 @@ const schemas = {
   appviewList: {
     type: "object",
     properties: { limit: limit(25, 10) },
+  },
+  getDailyCounts: {
+    type: "object",
+    properties: { days: limit(366, 30) },
   },
 } as const;
 
@@ -214,6 +219,16 @@ export function buildApp({ pool, serviceDid, hostname, publisherDid, logger = fa
           link: trendLink(t, publisherDid),
         })),
       };
+    },
+  );
+
+  // How many posts chose a topic each day: for dashboards. Counts only, nothing about anyone.
+  app.get<{ Querystring: { days: number } }>(
+    "/xrpc/social.eurosky.topic.getDailyCounts",
+    { schema: { querystring: schemas.getDailyCounts } },
+    async (request, reply) => {
+      reply.header("Cache-Control", "public, max-age=300");
+      return { days: await dailyCounts(pool, request.query.days) };
     },
   );
 

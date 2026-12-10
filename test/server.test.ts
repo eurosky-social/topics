@@ -206,7 +206,7 @@ test("too many type-ahead requests from one address are refused for the rest of 
     serviceDid: SERVICE,
     hostname: "topics.eurosky.tech",
     publisherDid: PUBLISHER,
-    rateLimits: { search: 2, topic: 2, posts: 2, trends: 2 },
+    rateLimits: { search: 2, topic: 2, posts: 2, trends: 2, counts: 2 },
   });
   const statuses = [];
   for (let i = 0; i < 3; i++) statuses.push((await limited.inject({ method: "GET", url: "/xrpc/social.eurosky.topic.searchTopics?q=f" })).statusCode);
@@ -214,4 +214,23 @@ test("too many type-ahead requests from one address are refused for the rest of 
   for (let i = 0; i < 3; i++) statuses.push((await limited.inject({ method: "GET", url: "/xrpc/app.bsky.feed.describeFeedGenerator" })).statusCode);
   assert.deepEqual(statuses, [200, 200, 429, 200, 200, 200]);
   await limited.close();
+});
+
+test("getDailyCounts: posts that chose a topic per day, every day listed, valid output", async () => {
+  const { status, headers, body } = await get("/xrpc/social.eurosky.topic.getDailyCounts?days=2");
+  assert.equal(status, 200);
+  assert.equal(headers["cache-control"], "public, max-age=300");
+  lex.assertValidXrpcOutput("social.eurosky.topic.getDailyCounts", body);
+  // Two days, ending today (UTC); the 12 Formula 1 posts (the #F1 hashtag post doesn't count)
+  // were made in the last few minutes, which can straddle midnight.
+  assert.equal(body.days.length, 2);
+  assert.equal(body.days[1].day, new Date().toISOString().slice(0, 10));
+  const sum = (field: string) => body.days.reduce((n: number, d: Record<string, number>) => n + (d[field] ?? 0), 0);
+  assert.equal(sum("posts"), 12);
+  assert.equal(sum("newTopics"), 1);
+
+  assert.equal((await get("/xrpc/social.eurosky.topic.getDailyCounts?days=0")).status, 400);
+  assert.equal((await get("/xrpc/social.eurosky.topic.getDailyCounts?days=367")).status, 400);
+  const all = await get("/xrpc/social.eurosky.topic.getDailyCounts");
+  assert.equal(all.body.days?.length, 30);
 });

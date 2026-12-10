@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import type { Pool } from "../src/db.ts";
-import { decodeCursor, encodeCursor, getTopic, searchTopics, topicPosts } from "../src/queries.ts";
+import { dailyCounts, decodeCursor, encodeCursor, getTopic, searchTopics, topicPosts } from "../src/queries.ts";
 import { refreshStats } from "../src/stats.ts";
 import { feedRkey } from "../src/topic.ts";
 import { freshDatabase } from "./helpers/db.ts";
@@ -77,6 +77,16 @@ test("type-ahead: prefix of the key in any spelling, exact match first, then by 
   });
 });
 
+test("daily counts leave blocked keys out, as posts and as new topics", async () => {
+  const at = (iso: string) => new Date(iso);
+  await addPost(pool, did(1), { tags: ["social.eurosky.topic:Formula 1"] }, at("2026-12-07T08:00:00Z"));
+  await addPost(pool, did(2), { tags: ["social.eurosky.topic:Spam Topic"] }, at("2026-12-07T09:00:00Z"));
+  await addPost(pool, did(3), { tags: ["social.eurosky.topic:Spam Topic"] }, at("2026-12-07T10:00:00Z"));
+  assert.deepEqual(await dailyCounts(pool, 1, NOW), [{ day: "2026-12-07", posts: 3, authors: 3, newTopics: 2 }]);
+  await pool.query("INSERT INTO topics.blocked_keys (key, reason) VALUES ('spamtopic', 'test')");
+  assert.deepEqual(await dailyCounts(pool, 1, NOW), [{ day: "2026-12-07", posts: 1, authors: 1, newTopics: 1 }]);
+});
+
 test("type-ahead: blocked keys are never offered", async () => {
   await addPost(pool, did(1), { tags: ["social.eurosky.topic:NSFW"] }, hoursAgo(1));
   await refreshStats(pool, NOW);
@@ -147,4 +157,29 @@ test("cursors round-trip, and a forged one is refused", () => {
   assert.deepEqual(decodeCursor(c), { sortAt: new Date(1765100000123), uri: "at://did:plc:x/app.bsky.feed.post/3k~a.b" });
   assert.throws(() => decodeCursor("nope"));
   assert.throws(() => decodeCursor(`123.${Buffer.from("http://x").toString("base64url")}`));
+});
+
+test("daily counts: posts that chose a topic, per UTC day, every day listed, new topics on their first day", async () => {
+  const at = (iso: string) => new Date(iso);
+  // 5 December: two people choose Formula 1, one of them twice; a hashtag post doesn't count.
+  await addPost(pool, did(1), { tags: ["social.eurosky.topic:Formula 1"] }, at("2026-12-05T08:00:00Z"));
+  await addPost(pool, did(1), { tags: ["social.eurosky.topic:Formula 1"] }, at("2026-12-05T23:59:59Z"));
+  await addPost(pool, did(2), { tags: ["social.eurosky.topic:formula1"] }, at("2026-12-05T10:00:00Z"));
+  await addPost(pool, did(3), { hashtags: ["Formula1"] }, at("2026-12-05T10:00:00Z"));
+  // 7 December: Formula 1 again (not new), and a new topic.
+  await addPost(pool, did(2), { tags: ["social.eurosky.topic:Formula 1"] }, at("2026-12-07T00:00:00Z"));
+  await addPost(pool, did(4), { tags: ["social.eurosky.topic:Photo of the Day"] }, at("2026-12-07T09:00:00Z"));
+  // Dated tomorrow, seen today: it counts today.
+  await addPost(pool, did(5), { tags: ["social.eurosky.topic:Sunsets"], createdAt: "2026-12-08T09:00:00.000Z" }, at("2026-12-07T11:00:00Z"));
+  // Before the four days asked for: Knitting was first chosen on 1 December, so it is not new on the 4th.
+  await addPost(pool, did(6), { tags: ["social.eurosky.topic:Knitting"] }, at("2026-12-01T12:00:00Z"));
+  await addPost(pool, did(6), { tags: ["social.eurosky.topic:Knitting"] }, at("2026-12-04T12:00:00Z"));
+
+  assert.deepEqual(await dailyCounts(pool, 4, NOW), [
+    { day: "2026-12-04", posts: 1, authors: 1, newTopics: 0 },
+    { day: "2026-12-05", posts: 3, authors: 2, newTopics: 1 },
+    { day: "2026-12-06", posts: 0, authors: 0, newTopics: 0 },
+    { day: "2026-12-07", posts: 3, authors: 3, newTopics: 2 },
+  ]);
+  assert.deepEqual(await dailyCounts(pool, 1, NOW), [{ day: "2026-12-07", posts: 3, authors: 3, newTopics: 2 }]);
 });
