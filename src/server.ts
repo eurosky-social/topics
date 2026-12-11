@@ -48,8 +48,10 @@ const schemas = {
   },
   getTopic: {
     type: "object",
-    required: ["topic"],
-    properties: { topic: { type: "string", minLength: 1, maxLength: 640 } },
+    properties: {
+      topic: { type: "string", minLength: 1, maxLength: 640 },
+      feed: { type: "string", minLength: 1, maxLength: 3000 },
+    },
   },
   getTopicPosts: {
     type: "object",
@@ -141,6 +143,15 @@ export function buildApp({ pool, serviceDid, hostname, publisherDid, logger = fa
     };
   });
 
+  // The topic whose published feed this is: the feed's record lives in the publisher's repo and
+  // its record key is the topic's. Null for any other feed, or a topic whose feed isn't out yet.
+  async function topicOfFeed(uri: string) {
+    const m = FEED_URI.exec(uri);
+    const key = m && publisherDid && m[1] === publisherDid ? await keyOfFeed(pool, m[2]!) : null;
+    const topic = key ? await getTopic(pool, key, publisherDid) : null;
+    return topic?.feed === uri ? topic : null;
+  }
+
   // --- For apps: type-ahead, one topic, a topic's posts, trends ---------------------------
 
   app.get<{ Querystring: { q: string; limit: number } }>(
@@ -153,12 +164,20 @@ export function buildApp({ pool, serviceDid, hostname, publisherDid, logger = fa
     },
   );
 
-  app.get<{ Querystring: { topic: string } }>(
+  // A topic by any spelling, or the topic of one of its published feeds (apps writing a post
+  // from that feed name its topic).
+  app.get<{ Querystring: { topic?: string; feed?: string } }>(
     "/xrpc/social.eurosky.topic.getTopic",
     { schema: { querystring: schemas.getTopic } },
     async (request, reply) => {
-      const topic = await getTopic(pool, request.query.topic, publisherDid);
-      if (!topic) throw new XrpcError(400, "TopicNotFound", "nobody has used this topic");
+      const { topic: spelling, feed } = request.query;
+      if ((spelling === undefined) === (feed === undefined)) {
+        throw new XrpcError(400, "InvalidRequest", "give exactly one of topic and feed");
+      }
+      const topic = spelling !== undefined ? await getTopic(pool, spelling, publisherDid) : await topicOfFeed(feed!);
+      if (!topic) {
+        throw new XrpcError(400, "TopicNotFound", spelling !== undefined ? "nobody has used this topic" : "not a topic feed of this service");
+      }
       reply.header("Cache-Control", "public, max-age=60");
       return { topic };
     },

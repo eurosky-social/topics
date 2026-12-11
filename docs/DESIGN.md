@@ -17,6 +17,7 @@ The tag format is in [topic-tag.md](topic-tag.md).
 | 2026-12-06 | A topic's feed also holds network posts whose hashtag has its key (kept 30 days), so feeds aren't empty while only our apps write topics. Posts that chose the topic are kept for good. |
 | 2026-12-06 | TypeScript on Node 24, Fastify, Postgres, plain SQL migrations: the eurosky-places layout. |
 | 2026-12-06 | Served at topics.eurosky.tech (`did:web:topics.eurosky.tech`); feed records published by a dedicated account. |
+| 2026-12-11 | `getTopic` also takes a feed's at-uri and answers with that feed's topic, so an app can name the topic of a post written while a topic feed is showing. A feed's record key is a hash of the key, so apps can't read the topic from the at-uri themselves. |
 
 ## How it works
 
@@ -68,6 +69,9 @@ someone chose (at once, from the listener), and hashtags at least 3 people used 
   ends the run.
 - Hashtag-only keys never get a feed record: that would be tens of thousands of feeds.
 - Feeds are not personalised; `getFeedSkeleton` checks no login.
+- `getTopic?feed=` names the topic of a published feed (a record of the publisher's, with the
+  record key of a topic whose feed is out); any other at-uri is `TopicNotFound`. Apps ask it when
+  a post is written from a feed, to start the post with that topic.
 
 ### Trends (`src/trends.ts`)
 

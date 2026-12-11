@@ -18,7 +18,7 @@ All `GET`, public, any origin. Schemas in [lexicons/social/eurosky/topic](lexico
 | Endpoint | What |
 |---|---|
 | `/xrpc/social.eurosky.topic.searchTopics?q=&limit=` | Type-ahead: topics starting with what was typed. |
-| `/xrpc/social.eurosky.topic.getTopic?topic=` | One topic by any spelling (`#PhotoOfTheDay` finds "Photo of the Day"). |
+| `/xrpc/social.eurosky.topic.getTopic?topic=` or `?feed=` | One topic by any spelling (`#PhotoOfTheDay` finds "Photo of the Day"), or the topic of one of its published feeds (an at-uri). |
 | `/xrpc/social.eurosky.topic.getTopicPosts?topic=&limit=&cursor=` | A topic's posts as URIs, newest first. |
 | `/xrpc/social.eurosky.topic.getTrends?lang=&limit=` | Trends in a language (default: `Accept-Language`). |
 | `/xrpc/app.bsky.feed.getFeedSkeleton`, `describeFeedGenerator` | The topic feeds. |
