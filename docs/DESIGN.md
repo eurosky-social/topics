@@ -18,6 +18,7 @@ The tag format is in [topic-tag.md](topic-tag.md).
 | 2026-12-06 | TypeScript on Node 24, Fastify, Postgres, plain SQL migrations: the eurosky-places layout. |
 | 2026-12-06 | Served at topics.eurosky.tech (`did:web:topics.eurosky.tech`); feed records published by a dedicated account. |
 | 2026-12-11 | `getTopic` also takes a feed's at-uri and answers with that feed's topic, so an app can name the topic of a post written while a topic feed is showing. A feed's record key is a hash of the key, so apps can't read the topic from the at-uri themselves. |
+| 2026-12-12 | A blocked key (`topics.blocked_keys`) is left out everywhere: suggestions, topic, trends, feed, and `getTopicPosts`, which answers no posts, as for a topic nobody used. Its posts stay stored, so deleting the row brings the topic back. |
 
 ## How it works
 
@@ -60,7 +61,7 @@ someone chose (at once, from the listener), and hashtags at least 3 people used 
 ### Topic pages and feeds
 
 - `getTopicPosts` pages a topic's posts newest first, as post URIs the app loads from an
-  AppView. It works from a topic's first post.
+  AppView. It works from a topic's first post. A blocked key has no posts.
 - A topic gets a **published feed** (an `app.bsky.feed.generator` record in the publisher
   account) once someone chose it and it has 5 posts by 3 people (hashtag posts count). Its
   record key is `t-` + 16 hex digits of SHA-256 of the key: valid as a record key whatever the
@@ -104,7 +105,8 @@ the app to ask our AppView (or this service) too.
   apps write pins. Language is the realistic "local" for now.
 - **Top posts** on a topic page (only newest first): needs likes per post.
 - **Labels from moderation services** (only the post's own labels are seen). Blocking a key
-  is an SQL insert into `topics.blocked_keys`.
+  is an SQL insert into `topics.blocked_keys`; it takes effect within minutes (trends are
+  recomputed every 5, answers cached for at most 1).
 - **Renaming a published feed** when most people come to spell the topic differently.
 - **Communities**: a community will be its own record pointing at a topic key; posts keep
   their tag.
