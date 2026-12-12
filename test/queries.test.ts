@@ -84,6 +84,15 @@ test("type-ahead: blocked keys are never offered", async () => {
   assert.equal(await getTopic(pool, "NSFW"), null);
 });
 
+test("a blocked key serves no posts, from the moment it is blocked", async () => {
+  await addPost(pool, did(1), { tags: ["social.eurosky.topic:NSFW"] }, hoursAgo(2));
+  await addPost(pool, did(2), { hashtags: ["Monza"] }, hoursAgo(1));
+  assert.deepEqual(await topicPosts(pool, "nsfw", 10), { feed: [] });
+  assert.equal((await topicPosts(pool, "monza", 10)).feed.length, 1);
+  await pool.query("INSERT INTO topics.blocked_keys (key, reason) VALUES ('monza', 'test')");
+  assert.deepEqual(await topicPosts(pool, "monza", 10), { feed: [] });
+});
+
 test("a topic by any spelling; its feed once published", async () => {
   await addPost(pool, did(1), { hashtags: ["PhotoOfTheDay"] }, hoursAgo(1));
   // Before any refresh, the latest spelling stands in.

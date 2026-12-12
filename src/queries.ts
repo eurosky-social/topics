@@ -131,15 +131,17 @@ export interface Skeleton {
 }
 
 // A topic's posts, newest first: those that chose it and those whose hashtag has its key.
+// None for a blocked key.
 export async function topicPosts(pool: Pool, key: string, limit: number, cursor?: string): Promise<Skeleton> {
   const after = cursor ? decodeCursor(cursor) : undefined;
+  const notBlocked = "NOT EXISTS (SELECT 1 FROM topics.blocked_keys b WHERE b.key = $1)";
   const { rows } = await pool.query<{ uri: string; ms: string }>(
     after
       ? `SELECT uri, (extract(epoch FROM sort_at) * 1000)::bigint AS ms FROM topics.posts
-         WHERE key = $1 AND (sort_at, uri) < ($3::timestamptz, $4::text)
+         WHERE key = $1 AND (sort_at, uri) < ($3::timestamptz, $4::text) AND ${notBlocked}
          ORDER BY sort_at DESC, uri DESC LIMIT $2`
       : `SELECT uri, (extract(epoch FROM sort_at) * 1000)::bigint AS ms FROM topics.posts
-         WHERE key = $1 ORDER BY sort_at DESC, uri DESC LIMIT $2`,
+         WHERE key = $1 AND ${notBlocked} ORDER BY sort_at DESC, uri DESC LIMIT $2`,
     after ? [key, limit + 1, after.sortAt.toISOString(), after.uri] : [key, limit + 1],
   );
   const page = rows.slice(0, limit);

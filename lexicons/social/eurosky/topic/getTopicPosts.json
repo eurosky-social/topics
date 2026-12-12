@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "A topic's posts, newest first, as post URIs for the app to load from an AppView (app.bsky.feed.getPosts): the posts that chose the topic, and posts with its hashtag from the last 30 days. Works from a topic's first post, before its feed is published.",
+      "description": "A topic's posts, newest first, as post URIs for the app to load from an AppView (app.bsky.feed.getPosts): the posts that chose the topic, and posts with its hashtag from the last 30 days. Works from a topic's first post, before its feed is published. A blocked topic has no posts.",
       "parameters": {
         "type": "params",
         "required": ["topic"],
