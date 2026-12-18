@@ -17,6 +17,7 @@ The tag format is in [topic-tag.md](topic-tag.md).
 | 2026-12-06 | A topic's feed also holds network posts whose hashtag has its key (kept 30 days), so feeds aren't empty while only our apps write topics. Posts that chose the topic are kept for good. |
 | 2026-12-06 | TypeScript on Node 24, Fastify, Postgres, plain SQL migrations: the eurosky-places layout. |
 | 2026-12-06 | Served at topics.eurosky.tech (`did:web:topics.eurosky.tech`); feed records published by a dedicated account. |
+| 2026-12-10 | `getDailyCounts` gives posts that chose a topic per day, their authors and new topics, for dashboards that follow adoption. Public like the rest of the API: the counts follow from public posts, and name nobody. Blocked keys are left out, as everywhere. |
 | 2026-12-11 | `getTopic` also takes a feed's at-uri and answers with that feed's topic, so an app can name the topic of a post written while a topic feed is showing. A feed's record key is a hash of the key, so apps can't read the topic from the at-uri themselves. |
 | 2026-12-12 | A blocked key (`topics.blocked_keys`) is left out everywhere: suggestions, topic, trends, feed, and `getTopicPosts`, which answers no posts, as for a topic nobody used. Its posts stay stored, so deleting the row brings the topic back. |
 

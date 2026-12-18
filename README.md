@@ -21,6 +21,7 @@ All `GET`, public, any origin. Schemas in [lexicons/social/eurosky/topic](lexico
 | `/xrpc/social.eurosky.topic.getTopic?topic=` or `?feed=` | One topic by any spelling (`#PhotoOfTheDay` finds "Photo of the Day"), or the topic of one of its published feeds (an at-uri). |
 | `/xrpc/social.eurosky.topic.getTopicPosts?topic=&limit=&cursor=` | A topic's posts as URIs, newest first. |
 | `/xrpc/social.eurosky.topic.getTrends?lang=&limit=` | Trends in a language (default: `Accept-Language`). |
+| `/xrpc/social.eurosky.topic.getDailyCounts?days=` | Posts that chose a topic per day (UTC), their authors, and topics chosen for the first time; for dashboards. |
 | `/xrpc/app.bsky.feed.getFeedSkeleton`, `describeFeedGenerator` | The topic feeds. |
 | `/xrpc/app.bsky.unspecced.getTrendsSkeleton`, `getTrendingTopics` (+ 4 empty suggestion methods) | For the AppView's `BSKY_TOPICS_URL`. |
 | `/.well-known/did.json`, `/health` | Service DID; health and how far behind the listener is. |

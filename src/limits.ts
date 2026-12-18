@@ -9,15 +9,17 @@ export interface RateLimits {
   topic: number;
   posts: number;
   trends: number;
+  counts: number;
 }
 
-export const PUBLIC_RATE_LIMITS: RateLimits = { search: 600, topic: 600, posts: 300, trends: 300 };
+export const PUBLIC_RATE_LIMITS: RateLimits = { search: 600, topic: 600, posts: 300, trends: 300, counts: 60 };
 
 const ROUTES: Record<string, keyof RateLimits> = {
   "/xrpc/social.eurosky.topic.searchTopics": "search",
   "/xrpc/social.eurosky.topic.getTopic": "topic",
   "/xrpc/social.eurosky.topic.getTopicPosts": "posts",
   "/xrpc/social.eurosky.topic.getTrends": "trends",
+  "/xrpc/social.eurosky.topic.getDailyCounts": "counts",
 };
 
 const WINDOW_MS = 60_000;

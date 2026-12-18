@@ -29,6 +29,16 @@
         "feed": { "type": "string", "format": "at-uri", "description": "The topic's feed, once published." },
         "link": { "type": "string", "description": "An app path to open: the feed, else a search." }
       }
+    },
+    "dayCount": {
+      "type": "object",
+      "required": ["day", "posts", "authors", "newTopics"],
+      "properties": {
+        "day": { "type": "string", "maxLength": 10, "description": "A UTC day, YYYY-MM-DD." },
+        "posts": { "type": "integer", "minimum": 0, "description": "Posts that chose a topic, made that day (by createdAt, but never later than when the post was first seen)." },
+        "authors": { "type": "integer", "minimum": 0, "description": "People behind posts." },
+        "newTopics": { "type": "integer", "minimum": 0, "description": "Topics chosen for the first time that day." }
+      }
     }
   }
 }

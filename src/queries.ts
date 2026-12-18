@@ -151,3 +151,49 @@ export async function topicPosts(pool: Pool, key: string, limit: number, cursor?
   if (rows.length > limit && last) out.cursor = encodeCursor(Number(last.ms), last.uri);
   return out;
 }
+
+// social.eurosky.topic.defs#dayCount
+export interface DayCount {
+  // A UTC day, YYYY-MM-DD.
+  day: string;
+  // Posts that chose a topic that day, and the people who wrote them.
+  posts: number;
+  authors: number;
+  // Topics chosen for the first time that day.
+  newTopics: number;
+}
+
+const DAY_MS = 86_400_000;
+
+// The last `days` days up to today (UTC), oldest first, each day listed even when nothing was
+// posted. A post counts on the day it was made, but never later than when it was first seen
+// (sort_at). Only posts that chose a topic count; hashtag posts don't, and are kept 30 days only.
+export async function dailyCounts(pool: Pool, days: number, now: Date = new Date()): Promise<DayCount[]> {
+  const end = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) + DAY_MS;
+  const start = end - days * DAY_MS;
+  const { rows } = await pool.query<{ day: string; posts: number; authors: number; new_topics: number }>(
+    `SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
+            coalesce(c.posts, 0) AS posts, coalesce(c.authors, 0) AS authors, coalesce(f.new_topics, 0) AS new_topics
+     FROM generate_series(($1::timestamptz AT TIME ZONE 'UTC')::date,
+                          ($2::timestamptz AT TIME ZONE 'UTC')::date - 1, interval '1 day') AS d(day)
+     LEFT JOIN (
+       SELECT (sort_at AT TIME ZONE 'UTC')::date AS day,
+              count(DISTINCT uri)::int AS posts, count(DISTINCT did)::int AS authors
+       FROM topics.posts p
+       WHERE source = 1 AND sort_at >= $1 AND sort_at < $2
+         AND NOT EXISTS (SELECT 1 FROM topics.blocked_keys b WHERE b.key = p.key)
+       GROUP BY 1
+     ) c ON c.day = d.day::date
+     LEFT JOIN (
+       SELECT (first_at AT TIME ZONE 'UTC')::date AS day, count(*)::int AS new_topics
+       FROM (SELECT key, min(sort_at) AS first_at FROM topics.posts p
+             WHERE source = 1 AND NOT EXISTS (SELECT 1 FROM topics.blocked_keys b WHERE b.key = p.key)
+             GROUP BY key) k
+       WHERE first_at >= $1 AND first_at < $2
+       GROUP BY 1
+     ) f ON f.day = d.day::date
+     ORDER BY d.day`,
+    [new Date(start).toISOString(), new Date(end).toISOString()],
+  );
+  return rows.map((r) => ({ day: r.day, posts: r.posts, authors: r.authors, newTopics: r.new_topics }));
+}
